@@ -698,8 +698,39 @@
     var c = target.getContext('2d');
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
     c.clearRect(0, 0, W, H);
-    c.fillStyle = '#071328'; c.fillRect(0, 0, W, H);
-    drawCoverImage(c, rasterBackdrop, W, H);
+    // Crisp blue-hour gradient only: no blurred bitmap is ever drawn.
+    var night = c.createLinearGradient(0, 0, 0, H);
+    night.addColorStop(0, '#040b1c');
+    night.addColorStop(0.42, '#09172f');
+    night.addColorStop(0.72, '#101b38');
+    night.addColorStop(1, '#17152c');
+    c.fillStyle = night; c.fillRect(0, 0, W, H);
+    if (!portrait) {
+      var coolGlow = c.createRadialGradient(W * 0.68, H * 0.24, 0, W * 0.68, H * 0.24, W * 0.44);
+      coolGlow.addColorStop(0, 'rgba(44,87,151,0.19)');
+      coolGlow.addColorStop(0.52, 'rgba(33,59,112,0.07)');
+      coolGlow.addColorStop(1, 'rgba(6,15,37,0)');
+      c.fillStyle = coolGlow; c.fillRect(0, 0, W, H);
+      var warmGlow = c.createRadialGradient(W * 0.26, H * 0.82, 0, W * 0.26, H * 0.82, W * 0.42);
+      warmGlow.addColorStop(0, 'rgba(106,61,108,0.12)');
+      warmGlow.addColorStop(0.55, 'rgba(63,43,91,0.05)');
+      warmGlow.addColorStop(1, 'rgba(12,14,36,0)');
+      c.fillStyle = warmGlow; c.fillRect(0, 0, W, H);
+      var starRng = mulberry32(20271231);
+      var count = Math.round(clamp(W * H / 8800, 75, 190));
+      for (var si = 0; si < count; si++) {
+        var sx = starRng() * W * 0.79, sy = Math.pow(starRng(), 1.25) * H * 0.76;
+        var bright = Math.pow(starRng(), 2.4), sr = 0.45 + bright * 1.35;
+        var hue = starRng() < 0.24 ? '214,228,255' : starRng() < 0.3 ? '255,229,188' : '245,244,255';
+        c.fillStyle = 'rgba(' + hue + ',' + (0.22 + bright * 0.68) + ')';
+        c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
+        if (bright > 0.58) {
+          c.strokeStyle = 'rgba(' + hue + ',' + (0.18 + bright * 0.22) + ')';
+          c.lineWidth = 0.65;
+          c.beginPath(); c.moveTo(sx - sr * 3.2, sy); c.lineTo(sx + sr * 3.2, sy); c.moveTo(sx, sy - sr * 3.2); c.lineTo(sx, sy + sr * 3.2); c.stroke();
+        }
+      }
+    }
 
     if (portrait) {
       if (mode === 'show') {
