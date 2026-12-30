@@ -29,6 +29,12 @@
   var lightMode = false;
   var bgCanvas = document.createElement('canvas');
   var bg = bgCanvas.getContext('2d');
+  var bgInviteCanvas = document.createElement('canvas');
+  var bgShowCanvas = document.createElement('canvas');
+  var rasterCastle = new Image();
+  var rasterBackdrop = new Image();
+  var rasterAssetsReady = false;
+  var rasterLoaded = 0;
   var state = 'invite';
   var rafId = 0;
   var startPerf = 0;
@@ -652,6 +658,84 @@
     }
   }
 
+  function drawCoverImage(c, img, w, h) {
+    var iw = img.naturalWidth || 432, ih = img.naturalHeight || 934;
+    var sc = Math.max(w / iw, h / ih);
+    var dw = iw * sc, dh = ih * sc;
+    c.drawImage(img, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+  }
+
+  function drawFeatheredArt(target, img, x, y, w, h, featherX, featherTop) {
+    var layer = document.createElement('canvas');
+    layer.width = target.canvas.width;
+    layer.height = target.canvas.height;
+    var t = layer.getContext('2d');
+    t.setTransform(DPR, 0, 0, DPR, 0, 0);
+    t.drawImage(img, x, y, w, h);
+    t.globalCompositeOperation = 'destination-in';
+    if (featherX > 0) {
+      var gl = t.createLinearGradient(x, 0, x + featherX, 0);
+      gl.addColorStop(0, 'rgba(0,0,0,0)'); gl.addColorStop(1, 'rgba(0,0,0,1)');
+      t.fillStyle = gl; t.fillRect(0, 0, W, H);
+      var gr = t.createLinearGradient(x + w - featherX, 0, x + w, 0);
+      gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      t.fillStyle = gr; t.fillRect(0, 0, W, H);
+    }
+    if (featherTop > 0) {
+      var gt = t.createLinearGradient(0, y, 0, y + featherTop);
+      gt.addColorStop(0, 'rgba(0,0,0,0)'); gt.addColorStop(1, 'rgba(0,0,0,1)');
+      t.fillStyle = gt; t.fillRect(0, 0, W, H);
+    }
+    target.save();
+    target.setTransform(1, 0, 0, 1, 0, 0);
+    target.drawImage(layer, 0, 0);
+    target.restore();
+  }
+
+  function paintRasterBackground(target, mode) {
+    target.width = canvas.width; target.height = canvas.height;
+    var c = target.getContext('2d');
+    c.setTransform(DPR, 0, 0, DPR, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = '#071328'; c.fillRect(0, 0, W, H);
+    drawCoverImage(c, rasterBackdrop, W, H);
+
+    if (portrait) {
+      if (mode === 'show') {
+        // During the show the winter wonderland fills the phone screen.
+        drawCoverImage(c, rasterCastle, W, H);
+      } else {
+        // In the invitation the entire palace crown sits below the button.
+        var clearY = H < 720 ? H * 0.51 : H * 0.48;
+        var artW = Math.min(W * 0.77, Math.max(210, (H - clearY) / 1.47));
+        var artH = artW * 934 / 432;
+        var artX = (W - artW) * 0.5, artY = H - artH;
+        drawFeatheredArt(c, rasterCastle, artX, artY, artW, artH, artW * 0.105, Math.min(30, artH * 0.045));
+      }
+    } else {
+      // Wide screens become a cinematic poster: type on the left, the snowy
+      // palace rising on the right from the same misty, darkened backdrop.
+      var lift = mode === 'show' ? 1.34 : 1.20;
+      var ah = H * lift;
+      var aw = ah * 432 / 934;
+      var ax = W * 0.705 - aw * 0.5;
+      var ay = mode === 'show' ? -H * 0.17 : -H * 0.10;
+      drawFeatheredArt(c, rasterCastle, ax, ay, aw, ah, aw * 0.115, Math.min(80, ah * 0.08));
+    }
+    // Gentle blue-hour veil adds contrast for the gold interface and fireworks.
+    var veil = c.createLinearGradient(0, 0, 0, H);
+    veil.addColorStop(0, 'rgba(3,8,24,0.10)');
+    veil.addColorStop(0.48, 'rgba(4,8,24,0.015)');
+    veil.addColorStop(1, 'rgba(6,5,18,0.10)');
+    c.fillStyle = veil; c.fillRect(0, 0, W, H);
+  }
+
+  function buildRasterBackgrounds() {
+    if (!rasterAssetsReady) return;
+    paintRasterBackground(bgInviteCanvas, 'invite');
+    paintRasterBackground(bgShowCanvas, 'show');
+  }
+
   // ---------------------------------------------------------------------------
   // Engine state and particle constructors
   // ---------------------------------------------------------------------------
@@ -804,6 +888,10 @@
   function firePeony(x, y, radius, colors, o) {
     o = o || {};
     if (liftFromBottom('peony', x, y, radius, colors, o)) return;
+    if (engine.arriving || o.rocketArrival) {
+      radius *= portrait ? 1.42 : 1.11;
+      o = Object.assign({}, o, { count: Math.round((o.count || 170) * (portrait ? 1.48 : 1.24)), life: (o.life || 1.75) * 1.10 });
+    }
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 170;
     spawnPeony(x, y, opt);
@@ -813,6 +901,10 @@
   function fireChrys(x, y, radius, colors, o) {
     o = o || {};
     if (liftFromBottom('chrys', x, y, radius, colors, o)) return;
+    if (engine.arriving || o.rocketArrival) {
+      radius *= portrait ? 1.42 : 1.11;
+      o = Object.assign({}, o, { count: Math.round((o.count || 210) * (portrait ? 1.48 : 1.24)), life: (o.life || 2.25) * 1.10 });
+    }
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 210;
     spawnChrys(x, y, opt);
@@ -821,6 +913,10 @@
   function fireWillow(x, y, radius, colors, o) {
     o = o || {};
     if (liftFromBottom('willow', x, y, radius, colors, o)) return;
+    if (engine.arriving || o.rocketArrival) {
+      radius *= portrait ? 1.38 : 1.09;
+      o = Object.assign({}, o, { count: Math.round((o.count || 190) * (portrait ? 1.44 : 1.22)), life: (o.life || 2.8) * 1.10 });
+    }
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 190;
     spawnWillow(x, y, opt);
@@ -829,6 +925,10 @@
   function fireRing(x, y, radius, colors, o) {
     o = o || {};
     if (liftFromBottom('ring', x, y, radius, colors, o)) return;
+    if (engine.arriving || o.rocketArrival) {
+      radius *= portrait ? 1.30 : 1.08;
+      o = Object.assign({}, o, { count: Math.round((o.count || 76) * (portrait ? 1.36 : 1.18)) });
+    }
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     spawnRing(x, y, opt);
     registerLight(x, y, o.reflectColor || colors[0], radius, clamp(radius / (0.23 * U), 0.2, 0.72), o.reflect !== false);
@@ -1737,12 +1837,17 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.globalCompositeOperation = 'source-over';
     ctx.globalAlpha = 1;
-    ctx.drawImage(bgCanvas, 0, 0);
+    var activeBg = rasterAssetsReady ? (state === 'invite' ? bgInviteCanvas : bgShowCanvas) : bgCanvas;
+    ctx.drawImage(activeBg, 0, 0);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    drawStars(time);
-    drawShore(time);
-    drawAmbientGlows(time);
-    drawReflections(time);
+    if (!rasterAssetsReady) {
+      drawStars(time);
+      drawShore(time);
+    }
+    if (!rasterAssetsReady) {
+      drawAmbientGlows(time);
+      drawReflections(time);
+    }
     ctx.globalCompositeOperation = 'lighter';
     drawRibbon(time);
     drawParticles();
@@ -1930,9 +2035,10 @@
     horizon = H * (portrait ? 0.75 : 0.72);
     lakeH = H - horizon;
     U = Math.min(W, H * (portrait ? 0.63 : 0.95));
-    Q = coarse ? 0.50 : (portrait ? 0.68 : 0.90);
+    Q = coarse ? 0.63 : (portrait ? 0.76 : 0.98);
     if (W < 360) Q *= 0.88;
     buildBackground();
+    if (rasterAssetsReady) buildRasterBackgrounds();
   }
 
   // Time-synced midnight: 23:59:55 in Beijing.  Opening during the five-second
@@ -1991,5 +2097,17 @@
   layoutScene();
   buildTimeline();
   render(0);
+  function onRasterAssetLoad() {
+    rasterLoaded++;
+    if (rasterLoaded >= 2) {
+      rasterAssetsReady = true;
+      buildRasterBackgrounds();
+      render(state === 'invite' ? 0 : clockTime());
+    }
+  }
+  rasterCastle.onload = onRasterAssetLoad;
+  rasterBackdrop.onload = onRasterAssetLoad;
+  rasterBackdrop.src = 'assets/castle-winter-backdrop.jpg';
+  rasterCastle.src = 'assets/castle-winter.jpg';
   rafId = requestAnimationFrame(frame);
 })();
