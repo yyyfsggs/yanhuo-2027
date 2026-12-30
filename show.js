@@ -657,7 +657,7 @@
   // ---------------------------------------------------------------------------
   var engine = {
     particles: [], rockets: [], texts: [], glows: [], reflections: [],
-    time: 0, eventIndex: 0, ribbonLast: 0
+    time: 0, eventIndex: 0, ribbonLast: 0, arriving: false
   };
   var events = [];
 
@@ -780,8 +780,30 @@
     }
   }
 
+  // Every main shell now has a visible lift phase: a sparkling comet leaves the
+  // lake shore below, climbs toward the selected point, and only blooms on arrival.
+  function liftFromBottom(kind, x, y, radius, colors, o) {
+    if (engine.arriving || o.rocketArrival) return false;
+    var height = clamp((horizon - y) / Math.max(1, horizon), 0.12, 0.92);
+    var flight = o.flightTime || (0.46 + height * 0.28);
+    var side = rnd() < 0.5 ? -1 : 1;
+    var startX = clamp(x + side * W * rr(0.035, 0.085), W * 0.035, W * 0.965);
+    var startY = horizon + lakeH * rr(0.025, 0.085);
+    var curve = (rnd() - 0.5) * U * 0.095;
+    var arrivingOptions = Object.assign({}, o, { rocketArrival: true });
+    var launchRgb = o.launchRgb || [255, 222, 164];
+    launchRocket(engine.time, startX, startY, x, y, flight, launchRgb, curve, function () {
+      if (kind === 'chrys') fireChrys(x, y, radius, colors, arrivingOptions);
+      else if (kind === 'willow') fireWillow(x, y, radius, colors, arrivingOptions);
+      else if (kind === 'ring') fireRing(x, y, radius, colors, arrivingOptions);
+      else firePeony(x, y, radius, colors, arrivingOptions);
+    });
+    return true;
+  }
+
   function firePeony(x, y, radius, colors, o) {
     o = o || {};
+    if (liftFromBottom('peony', x, y, radius, colors, o)) return;
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 170;
     spawnPeony(x, y, opt);
@@ -790,6 +812,7 @@
   }
   function fireChrys(x, y, radius, colors, o) {
     o = o || {};
+    if (liftFromBottom('chrys', x, y, radius, colors, o)) return;
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 210;
     spawnChrys(x, y, opt);
@@ -797,6 +820,7 @@
   }
   function fireWillow(x, y, radius, colors, o) {
     o = o || {};
+    if (liftFromBottom('willow', x, y, radius, colors, o)) return;
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     opt.count = opt.count || 190;
     spawnWillow(x, y, opt);
@@ -804,6 +828,7 @@
   }
   function fireRing(x, y, radius, colors, o) {
     o = o || {};
+    if (liftFromBottom('ring', x, y, radius, colors, o)) return;
     var opt = Object.assign({}, o, { radius: radius, colors: colors });
     spawnRing(x, y, opt);
     registerLight(x, y, o.reflectColor || colors[0], radius, clamp(radius / (0.23 * U), 0.2, 0.72), o.reflect !== false);
@@ -916,13 +941,13 @@
     }
 
     // ----- 00:00 — opening breath, before the digits -----
-    direct(0.10, function () {
+    direct(0.01, function () {
       firePeony(px(0.185), hy(0.365), U * 0.108, [C.rose, C.pink, C.hot], { count: 112, life: 1.42, gravity: 24, drag: 0.963, tail: 0.04, glow: 2.8 });
     });
-    direct(0.29, function () {
+    direct(0.10, function () {
       firePeony(px(0.825), hy(0.325), U * 0.118, [C.violet, C.lavender, C.royal], { count: 118, life: 1.52, gravity: 20, drag: 0.964, tail: 0.04, glow: 2.8 });
     });
-    direct(0.48, function () {
+    direct(0.21, function () {
       fireChrys(px(0.50), hy(0.255), U * 0.218, [C.champagne, C.gold, C.ivory, C.peach], { count: 230, life: 1.52, gravity: 31, drag: 0.973, tail: 0.072, glow: 2.55 });
       spawnPeony(px(0.50), hy(0.255), { radius: U * 0.085, colors: [C.ivory, C.white, C.gold], count: 82, life: 1.18, gravity: 16, drag: 0.968, tail: 0.03, glow: 2.9 });
     });
@@ -1288,6 +1313,7 @@
     engine.time = 0;
     engine.eventIndex = 0;
     engine.ribbonLast = 0;
+    engine.arriving = false;
     engineRng = mulberry32(20270101);
   }
 
@@ -1377,7 +1403,7 @@
       var oldX = r.x, oldY = r.y;
       r.x = lerp(r.sx, r.tx, e) + Math.sin(Math.PI * e) * r.curve;
       r.y = lerp(r.sy, r.ty, e);
-      r.carry += dt * 92 * Math.max(0.68, Q);
+      r.carry += dt * 118 * Math.max(0.94, Q);
       while (r.carry >= 1) {
         r.carry -= 1;
         var jitter = rr(-0.5, 0.5) * U * 0.008;
@@ -1390,7 +1416,11 @@
       if (p >= 1) {
         r.x = r.tx; r.y = r.ty;
         engine.rockets.splice(i, 1);
-        if (r.onDone) r.onDone(r.tx, r.ty);
+        if (r.onDone) {
+          engine.arriving = true;
+          r.onDone(r.tx, r.ty);
+          engine.arriving = false;
+        }
       }
     }
   }
