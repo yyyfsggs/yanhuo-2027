@@ -706,29 +706,23 @@
     night.addColorStop(1, '#17152c');
     c.fillStyle = night; c.fillRect(0, 0, W, H);
     if (!portrait) {
-      var coolGlow = c.createRadialGradient(W * 0.68, H * 0.24, 0, W * 0.68, H * 0.24, W * 0.44);
-      coolGlow.addColorStop(0, 'rgba(44,87,151,0.19)');
-      coolGlow.addColorStop(0.52, 'rgba(33,59,112,0.07)');
-      coolGlow.addColorStop(1, 'rgba(6,15,37,0)');
-      c.fillStyle = coolGlow; c.fillRect(0, 0, W, H);
-      var warmGlow = c.createRadialGradient(W * 0.26, H * 0.82, 0, W * 0.26, H * 0.82, W * 0.42);
-      warmGlow.addColorStop(0, 'rgba(106,61,108,0.12)');
-      warmGlow.addColorStop(0.55, 'rgba(63,43,91,0.05)');
-      warmGlow.addColorStop(1, 'rgba(12,14,36,0)');
-      c.fillStyle = warmGlow; c.fillRect(0, 0, W, H);
+      // Use the crisp star-only top of the same painting as a wide night sky.
+      // No blur is introduced: only the original pixels are enlarged sharply.
+      var skyScale = Math.max(W / 432, H / 270);
+      var skyDW = 432 * skyScale, skyDH = 270 * skyScale;
+      c.drawImage(rasterCastle, 0, 0, 432, 270, (W - skyDW) * 0.5, (H - skyDH) * 0.5, skyDW, skyDH);
+      var readVeil = c.createLinearGradient(0, 0, W, 0);
+      readVeil.addColorStop(0, 'rgba(3,9,25,0.50)');
+      readVeil.addColorStop(0.45, 'rgba(3,10,27,0.24)');
+      readVeil.addColorStop(1, 'rgba(3,10,27,0.05)');
+      c.fillStyle = readVeil; c.fillRect(0, 0, W, H);
+      // A restrained layer of crisp pin-point stars adds depth on the headline side.
       var starRng = mulberry32(20271231);
-      var count = Math.round(clamp(W * H / 8800, 75, 190));
-      for (var si = 0; si < count; si++) {
-        var sx = starRng() * W * 0.79, sy = Math.pow(starRng(), 1.25) * H * 0.76;
-        var bright = Math.pow(starRng(), 2.4), sr = 0.45 + bright * 1.35;
-        var hue = starRng() < 0.24 ? '214,228,255' : starRng() < 0.3 ? '255,229,188' : '245,244,255';
-        c.fillStyle = 'rgba(' + hue + ',' + (0.22 + bright * 0.68) + ')';
+      for (var si = 0; si < 86; si++) {
+        var sx = starRng() * W * 0.62, sy = Math.pow(starRng(), 1.2) * H * 0.82;
+        var bright = Math.pow(starRng(), 2.7), sr = 0.4 + bright * 1.15;
+        c.fillStyle = 'rgba(' + (starRng() < 0.3 ? '213,228,255' : '255,240,214') + ',' + (0.20 + bright * 0.62) + ')';
         c.beginPath(); c.arc(sx, sy, sr, 0, TAU); c.fill();
-        if (bright > 0.58) {
-          c.strokeStyle = 'rgba(' + hue + ',' + (0.18 + bright * 0.22) + ')';
-          c.lineWidth = 0.65;
-          c.beginPath(); c.moveTo(sx - sr * 3.2, sy); c.lineTo(sx + sr * 3.2, sy); c.moveTo(sx, sy - sr * 3.2); c.lineTo(sx, sy + sr * 3.2); c.stroke();
-        }
       }
     }
 
@@ -744,12 +738,12 @@
     } else {
       // Wide screens become a cinematic poster: type on the left, the snowy
       // palace rising on the right from the same misty, darkened backdrop.
-      var lift = mode === 'show' ? 1.34 : 1.20;
+      var lift = mode === 'show' ? 1.96 : 1.83;
       var ah = H * lift;
       var aw = ah * 432 / 934;
       var ax = W * 0.705 - aw * 0.5;
-      var ay = mode === 'show' ? -H * 0.17 : -H * 0.10;
-      drawFeatheredArt(c, rasterCastle, ax, ay, aw, ah, aw * 0.115, Math.min(80, ah * 0.08));
+      var ay = mode === 'show' ? -H * 0.225 : -H * 0.165;
+      drawFeatheredArt(c, rasterCastle, ax, ay, aw, ah, aw * 0.105, Math.min(105, ah * 0.07));
     }
     // Gentle blue-hour veil adds contrast for the gold interface and fireworks.
     var veil = c.createLinearGradient(0, 0, 0, H);
