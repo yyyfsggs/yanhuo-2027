@@ -863,22 +863,135 @@
   }
 
   // ---------- signature shapes that give each chapter its own silhouette ----------
-  function spawnHeart(x, y, size, colors, o) {
+  function spawnStar(x, y, size, colors, o) {
     o = o || {};
-    var n = Math.round((o.count || 128) * Math.max(Q, 0.78));
+    var n = Math.round((o.count || 176) * Math.max(Q, 0.76));
     var drag = 0.964, speed = sweepSpeed(size, drag);
+    var outer = size, inner = size * 0.455;
     for (var i = 0; i < n; i++) {
-      var t = (i / n) * TAU + rr(-0.012, 0.012);
-      var hx = 16 * Math.pow(Math.sin(t), 3);
-      var hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
-      var fill = i % 4 === 0 ? rr(0.32, 0.73) : 1;
-      var rgb = colors[Math.floor(rr(0, 1) * colors.length) % colors.length];
-      engine.particles.push(baseParticle(x, y, hx / 16 * speed * fill, hy / 16 * speed * fill * 0.96, rgb, {
-        life: (o.life || 1.78) * rr(0.84, 1.14), drag: drag, gravity: o.gravity == null ? 9 : o.gravity,
-        size: rr(1.1, 1.85), tail: 0.021, glow: rr(2.9, 3.75), tw: rr(0.18, 0.48), fadeIn: 0.03, radial: true
+      // Walk evenly around the ten edges of a classic five-pointed star.
+      var u = (i / n) * 10, edge = Math.floor(u) % 10, t = u - Math.floor(u);
+      var a1 = -Math.PI / 2 + edge * Math.PI / 5, a2 = a1 + Math.PI / 5;
+      var r1 = edge % 2 === 0 ? outer : inner, r2 = edge % 2 === 0 ? inner : outer;
+      var tx = lerp(Math.cos(a1) * r1, Math.cos(a2) * r2, t);
+      var ty = lerp(Math.sin(a1) * r1, Math.sin(a2) * r2, t);
+      var fill = i % 5 === 0 ? rr(0.25, 0.62) : 1;
+      var rgb = fill < 1 ? C.gold : colors[Math.floor(rr(0, 1) * colors.length) % colors.length];
+      engine.particles.push(baseParticle(x, y, tx / size * speed * fill, ty / size * speed * fill, rgb, {
+        life: (o.life || 1.84) * rr(0.84, 1.14), drag: drag, gravity: o.gravity == null ? 9 : o.gravity,
+        size: rr(1.08, 1.84), tail: 0.020, glow: rr(2.9, 3.8), tw: rr(0.18, 0.50), fadeIn: 0.03, radial: true
       }));
     }
-    registerLight(x, y, colors[0], size * 1.05, 0.86, false);
+    registerLight(x, y, colors[0], size * 1.08, 0.88, false);
+  }
+
+  function spawnFlower(x, y, size, colors, coreColors, o) {
+    o = o || {};
+    var n = Math.round((o.count || 224) * Math.max(Q, 0.76));
+    var drag = 0.965, speed = sweepSpeed(size, drag);
+    var petals = o.petals || 5;
+    for (var i = 0; i < n; i++) {
+      var t = (i / n) * TAU + rr(-0.009, 0.009);
+      var wave = Math.abs(Math.cos(petals * t * 0.5));
+      var rrNorm = 0.22 + 0.78 * Math.pow(wave, 1.35);
+      var fill = i % 5 === 0 ? rr(0.18, 0.58) : 1;
+      var rgb = fill < 1 || rrNorm < 0.46 ? coreColors[Math.floor(rr(0, 1) * coreColors.length) % coreColors.length] : colors[Math.floor(rr(0, 1) * colors.length) % colors.length];
+      engine.particles.push(baseParticle(x, y, Math.cos(t) * speed * rrNorm * fill, Math.sin(t) * speed * rrNorm * fill * 0.96, rgb, {
+        life: (o.life || 1.95) * rr(0.84, 1.14), drag: drag, gravity: o.gravity == null ? 9 : o.gravity,
+        size: rr(1.05, 1.82), tail: 0.020, glow: rr(2.9, 3.8), tw: rr(0.2, 0.52), fadeIn: 0.03, radial: true
+      }));
+    }
+    registerLight(x, y, colors[0], size * 1.08, 0.88, false);
+  }
+
+  function spawnBear(x, y, size, colors, o) {
+    o = o || {};
+    var n = Math.round((o.count || 212) * Math.max(Q, 0.80));
+    var drag = 0.964, speed = sweepSpeed(size, drag);
+    for (var i = 0; i < n; i++) {
+      var t = (i / n) * TAU + rr(-0.014, 0.014), cx = Math.cos(t), sy = Math.sin(t);
+      // Radial silhouette of a round teddy head plus two round ears above it.
+      var circles = [[0, 0.06, 1.00], [-0.72, -0.70, 0.43], [0.72, -0.70, 0.43]];
+      var rrNorm = 0;
+      for (var k = 0; k < circles.length; k++) {
+        var ox = circles[k][0], oy = circles[k][1], cr = circles[k][2];
+        var proj = cx * ox + sy * oy, disc = proj * proj - (ox * ox + oy * oy - cr * cr);
+        if (disc >= 0) rrNorm = Math.max(rrNorm, proj + Math.sqrt(disc));
+      }
+      var fill = i % 4 === 0 ? rr(0.18, 0.68) : 1;
+      var innerFace = fill < 1 && rr(0, 1) < 0.46;
+      var rgb = innerFace ? coreColorsBear[Math.floor(rr(0, 1) * coreColorsBear.length) % coreColorsBear.length] : colors[Math.floor(rr(0, 1) * colors.length) % colors.length];
+      engine.particles.push(baseParticle(x, y, cx * speed * rrNorm * fill, sy * speed * rrNorm * fill, rgb, {
+        life: (o.life || 1.92) * rr(0.84, 1.14), drag: drag, gravity: o.gravity == null ? 8 : o.gravity,
+        size: rr(1.06, 1.8), tail: 0.019, glow: rr(2.9, 3.75), tw: rr(0.16, 0.44), fadeIn: 0.03, radial: true
+      }));
+    }
+    registerLight(x, y, colors[0], size * 1.12, 0.86, false);
+  }
+  var coreColorsBear = [C.champagne, C.ivory, C.peach, [255, 226, 178]];
+
+  // A chubby milk-yellow baby dragon face made from tiny glowing embers.
+  function spawnMilkDragon(x, y, R) {
+    var step = R * 0.098, stepNorm = step / R;
+    var warm = [[255, 222, 98], [255, 208, 81], [255, 231, 137], [255, 196, 87]];
+    var horn = [[255, 132, 58], [255, 158, 73], [255, 111, 69]];
+    var eye = [[62, 147, 255], [88, 191, 255], [57, 124, 255]];
+    var cheek = [[255, 83, 135], [255, 112, 156], [255, 68, 119]];
+    var cream = [C.ivory, C.champagne, C.white, C.peach];
+    var items = [];
+    function insideEllipse(px, py, ex, ey, rx, ry) {
+      var dx = (px - ex) / rx, dy = (py - ey) / ry;
+      return dx * dx + dy * dy <= 1;
+    }
+    function dot(px, py, colors, lift) {
+      items.push({ x: x + px * R, y: y + py * R, rgb: colors[Math.floor(rr(0, 1) * colors.length) % colors.length], lift: lift || 0 });
+    }
+    // Round, warm-yellow head with holes left for the coloured facial features.
+    for (var gy = -1.02; gy <= 1.12; gy += stepNorm) {
+      for (var gx = -1.08; gx <= 1.08; gx += stepNorm) {
+        if (gx * gx + (gy - 0.06) * (gy - 0.06) > 1.01) continue;
+        if (insideEllipse(gx, gy, -0.53, -0.80, 0.30, 0.30) || insideEllipse(gx, gy, 0.53, -0.80, 0.30, 0.30)) continue;
+        if (insideEllipse(gx, gy, -0.34, -0.09, 0.18, 0.18) || insideEllipse(gx, gy, 0.34, -0.09, 0.18, 0.18)) continue;
+        if (insideEllipse(gx, gy, -0.67, 0.24, 0.18, 0.18) || insideEllipse(gx, gy, 0.67, 0.24, 0.18, 0.18)) continue;
+        if (insideEllipse(gx, gy, 0, 0.39, 0.43, 0.255)) continue;
+        var edge = (gx * gx + (gy - 0.06) * (gy - 0.06)) > 0.78;
+        dot(gx, gy, edge ? warm : [warm[0], warm[1], warm[2]], rr(0, 1));
+      }
+    }
+    function filledCircle(cx, cy, radius, colors, lift) {
+      for (var py = -radius; py <= radius; py += stepNorm) {
+        for (var px = -radius; px <= radius; px += stepNorm) {
+          if (px * px + py * py <= radius * radius) dot(cx + px, cy + py, colors, lift);
+        }
+      }
+    }
+    // Two little golden-orange horns, bright blue eyes, rosy cheeks and cream muzzle.
+    filledCircle(-0.53, -0.80, 0.255, horn, 0.6);
+    filledCircle(0.53, -0.80, 0.255, horn, 0.6);
+    filledCircle(-0.34, -0.09, 0.155, eye, 0.1);
+    filledCircle(0.34, -0.09, 0.155, eye, 0.1);
+    filledCircle(-0.68, 0.24, 0.145, cheek, 0.2);
+    filledCircle(0.68, 0.24, 0.145, cheek, 0.2);
+    for (var my = 0.17; my <= 0.63; my += stepNorm) {
+      for (var mx = -0.43; mx <= 0.43; mx += stepNorm) {
+        if (insideEllipse(mx, my, 0, 0.39, 0.43, 0.255)) dot(mx, my, cream, 0.25);
+      }
+    }
+    // Nostrils and an upturned smile.
+    filledCircle(-0.115, 0.335, 0.052, [255, 144, 107], 0.2);
+    filledCircle(0.115, 0.335, 0.052, [255, 144, 107], 0.2);
+    for (var mi = 0; mi <= 18; mi++) {
+      var mt = -1 + mi / 9;
+      dot(mt * 0.235, 0.455 - 0.070 * (1 - mt * mt), [[255, 91, 125], [255, 121, 143]], 0.25);
+    }
+    for (var di = 0; di < items.length; di++) {
+      var d = items[di];
+      engine.particles.push(baseParticle(d.x, d.y, rr(-0.012, 0.012) * U, rr(-0.015, 0.004) * U, d.rgb, {
+        life: rr(1.62, 2.12), drag: 0.989, gravity: rr(-1.4, 1.0), size: rr(1.2, 1.9), tail: 0,
+        glow: rr(3.05, 4.65) * (0.92 + d.lift * 0.12), tw: rr(0.10, 0.34), fadeIn: 0.10
+      }));
+    }
+    registerLight(x, y, [255, 214, 112], R * 1.1, 0.68, false);
   }
 
   function spawnVortex(x, y, size, colors, o) {
@@ -1078,7 +1191,11 @@
     function at(t, fn) { events.push({ t: t, fn: fn }); }
     function px(fx) { return fx * W; }
     function hy(fy) { return fy * horizon; }
-    function direct(t, fn) { at(t, fn); }
+    function direct(t, fn) {
+      // Reserve a clear window for the baby-dragon ember portrait.
+      if (t > 8.3 && t < 9.9) return;
+      at(t, fn);
+    }
     function rocketEvent(launchT, fromX, toX, toY, dur, kind, radius, colors, opt, rocketRgb) {
       at(launchT, function () {
         var sx = px(fromX), sy = horizon - 1, tx = px(toX), ty = hy(toY);
@@ -1290,10 +1407,15 @@
       });
     });
 
-    // ----- Five signature chapters inside the 30-second musical preview -----
-    // 1) A rose-gold heart blooms through the pastel shower.
+    // A milk-yellow baby dragon made of warm embers appears after the title fades.
+    shapeRocket(8.48, 0.43, 0.50, 0.226, 0.72, [255, 225, 148], function (x, y) {
+      spawnMilkDragon(x, y, U * 0.215);
+    });
+
+    // ----- Signature chapters inside the 30-second musical preview -----
+    // 1) A brilliant five-pointed star blooms through the pastel shower.
     shapeRocket(11.88, 0.38, 0.50, 0.235, 0.72, [255, 210, 170], function (x, y) {
-      spawnHeart(x, y, U * 0.235, [C.hot, C.rose, C.pink, C.gold, C.champagne], { count: 188, life: 1.92 });
+      spawnStar(x, y, U * 0.245, [C.gold, C.champagne, C.ivory, C.peach, C.rose], { count: 200, life: 1.94 });
     });
     // 2) A cool blue three-arm galaxy spins open.
     shapeRocket(14.53, 0.58, 0.50, 0.205, 0.72, [183, 231, 255], function (x, y) {
@@ -1303,12 +1425,12 @@
     shapeRocket(16.72, 0.42, 0.49, 0.268, 0.71, [255, 225, 170], function (x, y) {
       spawnTripleRings(x, y, U * 0.205, [[C.gold, C.champagne, C.ivory], [C.rose, C.pink, C.peach], [C.aqua, C.cyan, C.sky]], {});
     });
-    // 4) Twin hearts answer each other across the sky.
+    // 4) A golden teddy bear and a jewel-toned flower answer each other.
     shapeRocket(18.58, 0.20, 0.265, 0.305, 0.72, [255, 190, 206], function (x, y) {
-      spawnHeart(x, y, U * 0.182, [C.pink, C.rose, C.lilac, C.champagne], { count: 160, life: 1.82 });
+      spawnBear(x, y, U * 0.165, [C.gold, C.peach, C.champagne, C.rose], { count: 218, life: 1.9 });
     });
     shapeRocket(18.72, 0.78, 0.735, 0.245, 0.72, [200, 193, 255], function (x, y) {
-      spawnHeart(x, y, U * 0.19, [C.violet, C.lavender, C.rose, C.ivory], { count: 166, life: 1.86 });
+      spawnFlower(x, y, U * 0.19, [C.violet, C.lavender, C.lilac, C.rose, C.pink], [C.champagne, C.gold, C.ivory], { count: 232, petals: 5, life: 1.94 });
     });
     // 5) A champagne aurora galaxy.
     shapeRocket(20.68, 0.22, 0.335, 0.235, 0.72, [255, 221, 167], function (x, y) {
@@ -1318,16 +1440,16 @@
     shapeRocket(25.03, 0.79, 0.83, 0.285, 0.70, [170, 255, 229], function (x, y) {
       spawnVortex(x, y, U * 0.15, [C.mint, C.aqua, C.sky, C.violet, C.lavender], { arms: 3, count: 220, rotation: 1.15 });
     });
-    // A hot-pink heart with a golden core punctuates the flowering waves.
+    // A vivid pink blossom with a golden centre punctuates the flowering waves.
     shapeRocket(27.06, 0.49, 0.485, 0.245, 0.72, [255, 169, 195], function (x, y) {
-      spawnHeart(x, y, U * 0.145, [C.hot, C.rose, C.pink, C.gold, C.champagne], { count: 138, life: 1.8 });
+      spawnFlower(x, y, U * 0.205, [C.hot, C.rose, C.pink, C.peach, C.lilac], [C.gold, C.champagne, C.ivory], { count: 238, petals: 5, life: 1.98 });
     });
-    // Violet-cyan spiral on the right, then a final golden heart on the left.
+    // Violet-cyan spiral on the right, then a final golden teddy bear on the left.
     shapeRocket(29.48, 0.67, 0.765, 0.255, 0.70, [212, 190, 255], function (x, y) {
       spawnVortex(x, y, U * 0.158, [C.violet, C.lavender, C.cyan, C.sky, C.white], { arms: 3, count: 224, rotation: 0.8 });
     });
     shapeRocket(30.94, 0.16, 0.24, 0.262, 0.72, [255, 221, 158], function (x, y) {
-      spawnHeart(x, y, U * 0.132, [C.gold, C.champagne, C.peach, C.rose, C.ivory], { count: 128, life: 1.76 });
+      spawnBear(x, y, U * 0.168, [C.gold, C.champagne, C.peach, C.ivory, C.rose], { count: 214, life: 1.9 });
     });
 
     // These tiny distant lifts remain as accents among the larger blossoms.
