@@ -13,9 +13,7 @@
   var RIBBON_TRAVEL = 5.88;
   var YEAR = 2027;
   var BEIJING_OFFSET = 8 * 60;
-  var AUDIO_PREVIEW_START = 16.0;
-  var LYRIC_START = 4.4;
-  var LYRIC_END = 12.0;
+  var AUDIO_PREVIEW_START = 0.0;
 
   var app = document.getElementById('app');
   var canvas = document.getElementById('stage');
@@ -24,7 +22,6 @@
   var startButton = document.getElementById('startButton');
   var replayButton = document.getElementById('replayButton');
   var muteButton = document.getElementById('muteButton');
-  var lyricCaption = document.getElementById('lyricCaption');
   var srStatus = document.getElementById('srStatus');
 
   var W = 1, H = 1, DPR = 1, U = 1, Q = 1, horizon = 1, lakeH = 1;
@@ -666,7 +663,7 @@
     var iw = img.naturalWidth || 432, ih = img.naturalHeight || 934;
     var sc = Math.max(w / iw, h / ih);
     var dw = iw * sc, dh = ih * sc;
-    c.drawImage(img, (w - dw) * 0.5, anchorTop ? Math.min(0, h - dh) : (h - dh) * 0.5, dw, dh);
+    c.drawImage(img, (w - dw) * 0.5, anchorTop ? 0 : (h - dh) * 0.5, dw, dh);
   }
 
   function drawFeatheredArt(target, img, x, y, w, h, featherX, featherTop) {
@@ -711,14 +708,7 @@
       } else {
         // The invitation is full-bleed too: one continuous, realistic winter
         // painting from starry sky to snowy village, with no pasted-on edges.
-        if (H < 720) {
-          // Short phones need a little more sky above the tallest spire so the
-          // compact headline and button never cover the castle.
-          var shortW = W, shortH = W * 934 / 432;
-          c.drawImage(rasterCastle, 0, 78, shortW, shortH);
-        } else {
-          drawCoverImage(c, rasterCastle, W, H, true);
-        }
+        drawCoverImage(c, rasterCastle, W, H, true);
       }
     } else {
       // Wide screens become a cinematic poster: type on the left, the snowy
@@ -1873,11 +1863,6 @@
     app.dataset.state = next;
     var finalEl = document.getElementById('finale');
     finalEl.setAttribute('aria-hidden', next === 'finale' ? 'false' : 'true');
-    if (next !== 'show') lyricCaption.classList.remove('is-visible');
-  }
-
-  function updateLyric(time) {
-    lyricCaption.classList.toggle('is-visible', state === 'show' && time >= LYRIC_START && time <= LYRIC_END);
   }
 
   function clockTime() {
@@ -1891,6 +1876,10 @@
   function setAudioPhase(showTime) {
     var dur = isFinite(audio.duration) && audio.duration > 1 ? audio.duration : 30;
     var start = Math.min(AUDIO_PREVIEW_START, Math.max(0, dur - 2));
+    if (start <= 0) {
+      audio.currentTime = Math.min(Math.max(0, showTime), Math.max(0, dur - 0.05));
+      return;
+    }
     var cycle = Math.max(1, dur - start);
     audio.currentTime = start + (Math.max(0, showTime) % cycle);
   }
@@ -1957,7 +1946,6 @@
     lastFramePerf = now;
     if (manualTime != null) {
       render(manualTime);
-      updateLyric(manualTime);
       return;
     }
     if (time < lastShowTime - 0.25) {
@@ -1969,7 +1957,6 @@
     lastShowTime = time;
     if (state === 'show') render(time);
     else if (state === 'finale') render(time);
-    updateLyric(time);
     if (time >= FINALE_AT && state === 'show') showFinale();
     if (time >= SHOW_DURATION + 0.8) {
       if (state === 'finale') render(SHOW_DURATION);
@@ -1988,9 +1975,7 @@
   replayButton.addEventListener('click', replayShow);
   muteButton.addEventListener('click', toggleMute);
   audio.addEventListener('ended', function () {
-    if (state !== 'show' && state !== 'finale') return;
-    // Repeat the official preview's hook from 0:16 so it stays under the whole show.
-    try { setAudioPhase(0); var rp = audio.play(); if (rp && rp.catch) rp.catch(function () {}); } catch (err) {}
+    // The full official 30-second preview plays once from the beginning.
   });
   audio.addEventListener('error', function () {
     // Keep a fallback clock and controls usable if the network drops the MP3.
