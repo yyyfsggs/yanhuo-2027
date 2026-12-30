@@ -1735,7 +1735,7 @@
   function clockTime() {
     if (manualTime != null) return manualTime;
     if (state === 'invite') return 0;
-    if (audio && !audio.muted && !audio.paused && !audio.ended && audio.readyState >= 2) {
+    if (audio && !audio.loop && !audio.muted && !audio.paused && !audio.ended && audio.readyState >= 2) {
       // Audio is the master clock when playing so visuals never drift from the score.
       var at = audio.currentTime;
       if (at > 0.001 && at < SHOW_DURATION + 0.1) return at;
