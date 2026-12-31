@@ -1,72 +1,62 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-  <meta name="theme-color" content="#050611">
-  <meta name="color-scheme" content="dark">
-  <meta name="format-detection" content="telephone=no,email=no,address=no">
-  <title>2027 跨年烟花秀｜一起看烟花</title>
-  <meta name="description" content="你想看的烟花，我用代码给你放一场。12 月 31 日 23:59:55 准时开场，伴着音乐一起跨年。">
-  <meta property="og:type" content="website">
-  <meta property="og:url" content="https://yyyfsggs.github.io/yanhuo-2027/">
-  <meta property="og:title" content="2027 跨年烟花秀｜一起看烟花">
-  <meta property="og:description" content="点亮夜空，把这场烟花送给想一起跨年的人。">
-  <meta property="og:image" content="https://yyyfsggs.github.io/yanhuo-2027/share-cover.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="canonical" href="https://yyyfsggs.github.io/yanhuo-2027/">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="apple-touch-icon" href="apple-touch-icon.png">
-  <link rel="stylesheet" href="style.css?v=2027-release-30s-d">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark" />
+  <title>2027 跨年倒计时 · 新年快乐</title>
+  <link rel="stylesheet" href="./style.css?v=20261231-inspire" />
 </head>
 <body>
-  <main id="app" data-state="invite">
-    <canvas id="stage" aria-label="跨年烟花动画"></canvas>
+  <canvas id="gl" aria-label="WebGL 粒子烟花与跨年倒计时"></canvas>
 
-    <section id="intro" class="layer intro" aria-labelledby="intro-title">
-      <p class="intro-kicker"><span></span>2027 · 跨年之夜<span></span></p>
-      <h1 id="intro-title" class="intro-title">
-        <span class="title-line title-warm">一起看</span>
-        <span class="title-line title-gold">烟花</span>
-      </h1>
-      <p class="dedication"><span>for</span> 轩哥</p>
-      <button id="startButton" class="primary-button" type="button" aria-label="点亮夜空，开始烟花秀">
-        <span class="button-star" aria-hidden="true">✦</span>
-        <span class="button-label">点亮夜空</span>
-      </button>
-      <p class="intro-hint"><span>陈奕迅《十面埋伏》</span><i></i><span>官方试听</span></p>
-      <p class="midnight-note">12 月 31 日 23:59:55 <span>准时同放</span></p>
+  <header class="hud">
+    <div class="brand" aria-label="海上烟火 · 轩哥的专属会场"><img class="brand-meme" src="./assets/xuan-ge-meme.png" alt="" width="56" height="56" /><span class="brand-name">轩哥的专属会场</span></div>
+    <button id="sound" aria-pressed="false">开启声音</button>
+    <button id="btnFullscreen" aria-label="全屏"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg></button>
+  </header>
+  <a class="preview" id="preview" href="?demo=1"><svg viewBox="0 0 20 20" fill="currentColor"><path d="M5 3L17 10 5 17Z"/></svg>开始倒数</a>
+  <main class="overlay" id="overlay">
+    <!-- 阶段一：距离 2027 年还有 -->
+    <section class="phase phase-wait" id="phaseWait">
+      <p class="phase-title">距离 2027 年元旦还有</p>
+      <div class="clock" role="timer" aria-label="距离 2027 年元旦的剩余时间">
+        <div class="unit"><span class="num" id="cdDays">00</span><span class="label">天</span></div>
+        <div class="unit"><span class="num" id="cdHours">00</span><span class="label">时</span></div>
+        <div class="unit"><span class="num" id="cdMinutes">00</span><span class="label">分</span></div>
+        <div class="unit"><span class="num" id="cdSeconds">00</span><span class="label">秒</span></div>
+      </div>
+      <p class="phase-sub">2027 · 01 · 01</p>
     </section>
 
-    <header id="hud" class="hud" aria-label="播放控制">
-      <div class="hud-brand">
-        <span class="brand-mark" aria-hidden="true">✦</span>
-        <span>2027 · 跨年烟花</span>
-      </div>
-      <button id="muteButton" class="icon-button" type="button" aria-label="静音" aria-pressed="false">
-        <svg class="icon-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.7 4V5.5l-4.7 4H4Z" fill="currentColor"/><path d="M15.5 9.2a4.2 4.2 0 0 1 0 5.6M18 6.8a7.6 7.6 0 0 1 0 10.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        <svg class="icon-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.7 4V5.5l-4.7 4H4Z" fill="currentColor"/><path d="m16 9 5 6m0-6-5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-    </header>
-
-    <section id="finale" class="layer finale" aria-labelledby="finale-title" aria-hidden="true">
-      <div class="finale-inner">
-        <p class="finale-kicker">HAPPY NEW YEAR · 2027</p>
-        <h2 id="finale-title" class="finale-title">新年快乐</h2>
-        <div class="finale-rule"><i></i><span>✦</span><i></i></div>
-        <p class="finale-wish">愿新的一年，所愿皆成真</p>
-        <button id="replayButton" class="replay-button" type="button"><span aria-hidden="true">✦</span> 再放一场</button>
-        <p class="finale-share">把这场烟花，送给想一起跨年的人</p>
-      </div>
+    <!-- 阶段二：最后 3 秒大数字倒数 -->
+    <section class="phase phase-final" id="phaseFinal">
+      <div class="big-number" id="finalNumber" aria-live="assertive">3</div>
+      <p class="final-sub">一起迎接 2027</p>
     </section>
 
-    <div id="rotateTip" class="rotate-tip">横屏观看，烟花更盛大</div>
-    <div id="srStatus" class="sr-only" role="status" aria-live="polite"></div>
-    <noscript><div class="noscript">请开启 JavaScript 来观看这场烟花。</div></noscript>
-    <audio id="music" src="https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e5/d8/37/e5d8371c-cc5c-1956-8e1f-ce341bd724c8/mzaf_8996383198066596210.plus.aac.p.m4a" preload="metadata" playsinline></audio>
+    <!-- 阶段三：零点之后 -->
+    <section class="phase phase-celebrate" id="phaseCelebrate">
+      <h1>新年快乐</h1>
+      <p>愿新的一年，你勇敢去追心中的光，</p>
+      <p>光会来找你，风会绕着你，好运会等着你。</p>
+    </section>
   </main>
-  <script src="show.js?v=2027-release-30s-d"></script>
+
+  <div class="error" id="error" hidden>
+    <p class="error-title">无法启动 WebGL2</p>
+    <p class="error-detail" id="errorDetail"></p>
+    <p class="error-hint">请使用支持 WebGL2 的现代浏览器（Chrome / Edge / Firefox / Safari 15+），并确认未禁用硬件加速。</p>
+  </div>
+
+  <noscript>
+    <div class="error">
+      <p class="error-title">需要启用 JavaScript</p>
+      <p class="error-detail">这是一个基于 WebGL2 的跨年倒计时页面，请启用 JavaScript 后刷新。</p>
+    </div>
+  </noscript>
+
+  <script type="module" src="./src/main.js?v=20261231-inspire"></script>
 </body>
 </html>
+
